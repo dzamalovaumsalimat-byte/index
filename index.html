@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>УМА — Operational Marketer Portfolio</title>
+    <style>
+        /* --- RESET AND CORE STYLES --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* На десктопах скрываем стандартный курсор */
+        @media (min-width: 993px) {
+            * {
+                cursor: none !important;
+            }
+        }
+
+        :root {
+            --bg-deep: #030303;
+            --bg-card: rgba(255, 255, 255, 0.03);
+            --border-card: rgba(255, 255, 255, 0.08);
+            --text-main: #f5f5f7;
+            --text-secondary: #86868b;
+            --accent-purple: #8644ff;
+            --accent-pink: #ff007a;
+            --accent-cyan: #00d2ff;
+            --glow-grad: linear-gradient(135deg, #8644ff 0%, #ff007a 50%, #00d2ff 100%);
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-family);
+            min-height: 100vh;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* --- CANVAS FOR DRAWING CURSOR LINE --- */
+        #cursor-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 9998;
+            pointer-events: none;
+            display: none;
+        }
+
+        /* --- CUSTOM CURSOR DOT --- */
+        #custom-cursor {
+            width: 12px;
+            height: 12px;
+            background: #fff;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s ease, height 0.2s ease, background-color 0.2s ease, border 0.2s ease;
+            display: none;
+        }
+
+        @media (min-width: 993px) {
+            #custom-cursor, #cursor-canvas { display: block; }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 40px;
+        }
+
+        section {
+            padding: 120px 0;
+            position: relative;
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 1s ease, transform 1s ease;
+        }
+
+        section.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.015) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .bg-blur-1 {
+            position: fixed; top: -10%; right: -10%; width: 60vw; height: 60vw;
+            background: radial-gradient(circle, rgba(134,68,255,0.12) 0%, rgba(0,0,0,0) 70%);
+            z-index: 2; pointer-events: none; filter: blur(80px);
+        }
+
+        .bg-blur-2 {
+            position: fixed; bottom: -10%; left: -10%; width: 50vw; height: 50vw;
+            background: radial-gradient(circle, rgba(0,210,255,0.08) 0%, rgba(0,0,0,0) 70%);
+            z-index: 2; pointer-events: none; filter: blur(80px);
+        }
+
+        .hero-title {
+            font-size: 9.5rem; font-weight: 900; letter-spacing: -0.05em; text-transform: uppercase; line-height: 0.85;
+            background: linear-gradient(180deg, #ffffff 0%, #888888 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 3.5rem; font-weight: 700; letter-spacing: -0.03em; margin-bottom: 60px; text-transform: uppercase;
+            background: linear-gradient(90deg, #fff 0%, #86868b 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        .btn-premium {
+            display: inline-flex; align-items: center; padding: 20px 40px; border-radius: 50px;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--border-card);
+            color: var(--text-main); font-size: 1.1rem; font-weight: 500; text-decoration: none;
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); position: relative; overflow: hidden; transition: all 0.4s ease;
+        }
+
+        .btn-premium::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--glow-grad); opacity: 0; z-index: -1; transition: opacity 0.4s ease;
+        }
+
+        .btn-premium:hover { border-color: transparent; box-shadow: 0 0 30px rgba(134, 68, 255, 0.4); transform: scale(1.03); }
+        .btn-premium:hover::before { opacity: 1; }
+
+        .btn-link {
+            display: inline-flex; align-items: center; gap: 8px; color: var(--accent-cyan);
+            text-decoration: none; font-weight: 600; font-size: 1rem; margin-top: 15px; transition: opacity 0.2s;
+        }
+        .btn-link:hover { opacity: 0.8; }
+
+        .glass-card {
+            background: var(--bg-card); border: 1px solid var(--border-card); border-radius: 24px;
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); position: relative; overflow: hidden; transition: border 0.3s ease, transform 0.3s ease;
+        }
+        .glass-card:hover { border-color: rgba(0, 210, 255, 0.3); }
+
+        /* --- HERO SECTION --- */
+        #hero { min-height: 100vh; display: flex; align-items: center; padding: 40px 0; z-index: 10; }
+        .hero-wrapper { display: grid; grid-template-columns: 1.2fr 0.8fr; width: 100%; align-items: center; }
+        .hero-subtitle { font-size: 2.5rem; font-weight: 600; color: #fff; margin-bottom: 15px; letter-spacing: -0.02em; }
+        .hero-tagline { font-size: 1.5rem; color: var(--accent-cyan); margin-bottom: 25px; font-weight: 400; }
+        .hero-desc { font-size: 1.15rem; color: var(--text-secondary); max-width: 560px; line-height: 1.6; margin-bottom: 40px; }
+
+        .orb-container { position: relative; display: flex; justify-content: center; align-items: center; }
+        .glass-orb {
+            width: 380px; height: 380px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.2) 0%, rgba(134,68,255,0.2) 40%, rgba(0,210,255,0.05) 80%);
+            box-shadow: inset -20px -20px 50px rgba(0,0,0,0.5), inset 20px 20px 60px rgba(255,255,255,0.3), 0 0 80px rgba(134,68,255,0.3);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: floatOrb 8s ease-in-out infinite alternate; position: relative;
+        }
+        .glass-orb::after {
+            content: ''; position: absolute; top: 15%; left: 15%; width: 40px; height: 20px; background: rgba(255,255,255,0.5); border-radius: 50%; transform: rotate(-30deg); filter: blur(2px);
+        }
+        @keyframes floatOrb {
+            0% { transform: translateY(0px) rotate(0deg) scale(1); }
+            50% { transform: translateY(-20px) rotate(10deg) scale(1.02); filter: drop-shadow(0 0 100px rgba(0,210,255,0.4)); }
+            100% { transform: translateY(10px) rotate(-5deg) scale(0.98); }
+        }
+
+        /* --- ABOUT SECTION --- */
+        .about-text { font-size: 2.2rem; line-height: 1.5; font-weight: 500; color: var(--text-main); }
+        .about-text span { color: var(--text-secondary); }
+        .about-text cubic { background: var(--glow-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* --- METRICS --- */
+        .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; }
+        .metric-card { padding: 50px 40px; display: flex; flex-direction: column; justify-content: space-between; min-height: 280px; }
+        .metric-val { font-size: 4.5rem; font-weight: 800; letter-spacing: -0.04em; background: linear-gradient(90deg, #fff 0%, var(--accent-cyan) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1; margin-bottom: 15px; }
+        .metric-label { font-size: 1.2rem; font-weight: 600; color: var(--text-main); margin-bottom: 10px; }
+        .metric-card p { color: var(--text-secondary); font-size: 0.95rem; line-height: 1.5; }
+        .metrics-disclaimer { text-align: center; color: var(--text-secondary); font-size: 0.9rem; margin-top: 40px; font-style: italic; }
+
+        /* --- CASES --- */
+        .case-container { display: flex; flex-direction: column; gap: 100px; }
+        .case-node { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 60px; align-items: center; }
+        .case-info { display: flex; flex-direction: column; }
+        .case-badge { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--accent-purple); margin-bottom: 20px; font-weight: 700; }
+        .case-title { font-size: 2.8rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 25px; line-height: 1.2; }
+        .case-block-title { font-size: 1.1rem; text-transform: uppercase; color: #fff; margin-bottom: 10px; letter-spacing: 0.05em; }
+        .case-desc { color: var(--text-secondary); font-size: 1.1rem; line-height: 1.6; margin-bottom: 30px; }
+        .case-list { list-style: none; display: grid; grid-template-columns: 1fr; gap: 12px; }
+        .case-list li { position: relative; padding-left: 25px; color: var(--text-main); font-size: 1.05rem; line-height: 1.5; }
+        .case-list li strong { color: var(--accent-pink); font-weight: 600; }
+        .case-list li::before { content: "→"; position: absolute; left: 0; color: var(--accent-cyan); }
+
+        .case-visual-mockup {
+            width: 100%; height: 560px; border-radius: 24px;
+            background: #0d0d11; border: 1px solid var(--border-card);
+            box-shadow: 0 50px 100px rgba(0,0,0,0.7);
+            overflow-y: scroll; position: relative; padding: 20px;
+            scrollbar-width: none;
+        }
+        .case-visual-mockup::-webkit-scrollbar { display: none; }
+
+        .promo-browser-bar {
+            height: 25px; background: #16161f; border-radius: 8px 8px 0 0;
+            display: flex; align-items: center; padding: 0 15px; gap: 8px; margin: -20px -20px 20px -20px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .browser-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+        
+        .promo-page-section {
+            background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 14px; padding: 20px; margin-bottom: 20px;
+        }
+        .promo-page-title {
+            font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 15px; 
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px;
+        }
+        .promo-badge-tag {
+            padding: 4px 10px; font-size: 0.75rem; border-radius: 6px; font-weight: 600;
+            white-space: nowrap;
+        }
+        .tag-ramadan { background: rgba(212, 163, 89, 0.15); color: #d4a359; border: 1px solid rgba(212, 163, 89, 0.3); }
+        .tag-bts { background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.3); }
+        .tag-gift { background: rgba(134, 68, 255, 0.15); color: #8644ff; border: 1px solid rgba(134, 68, 255, 0.3); }
+        .tag-ac { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .tag-b2b { background: rgba(0, 210, 255, 0.15); color: #00d2ff; border: 1px solid rgba(0, 210, 255, 0.3); }
+
+        .promo-item-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        .promo-sub-card {
+            background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.04);
+            border-radius: 8px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .sub-card-name { font-size: 0.8rem; color: var(--text-secondary); }
+        .sub-card-metric { font-size: 1.1rem; font-weight: 700; color: var(--accent-cyan); margin-top: 5px; }
+
+        .case-visual {
+            height: 520px; width: 100%; border-radius: 24px;
+            background: linear-gradient(145deg, rgba(20,20,25,0.6) 0%, rgba(10,10,12,0.6) 100%);
+            border: 1px solid var(--border-card); position: relative; display: flex; justify-content: center; align-items: center; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+        }
+        .chart-svg { width: 80%; height: 60%; }
+        .chart-line { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: drawLine 4s cubic-bezier(0.4, 0, 0.2, 1) forwards infinite; }
+        @keyframes drawLine { to { stroke-dashoffset: 0; } }
+
+        .pipeline-container { display: flex; flex-direction: column; gap: 25px; width: 90%; padding: 20px; }
+        .pipeline-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .pipeline-badge { padding: 10px 18px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); text-align: center; flex: 1; }
+        .pipeline-badge.active { background: rgba(0, 210, 255, 0.1); border-color: var(--accent-cyan); color: #fff; box-shadow: 0 0 15px rgba(0,210,255,0.2); }
+        .pipeline-arrow { color: rgba(255,255,255,0.15); }
+
+        .architecture-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; margin-top: 30px; width: 100%; }
+        .arch-card {
+            background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-card);
+            padding: 24px; border-radius: 16px; transition: border-color 0.3s ease;
+        }
+        .arch-card:hover { border-color: var(--accent-cyan); }
+        .arch-card h4 { font-size: 1.15rem; font-weight: 800; margin-bottom: 8px; color: var(--accent-cyan); }
+        .arch-card p { font-size: 0.95rem; color: var(--text-secondary); line-height: 1.5; }
+
+        /* --- SCOPE OF WORK --- */
+        .scope-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .scope-card { padding: 30px; min-height: 200px; display: flex; flex-direction: column; justify-content: space-between; }
+        .scope-icon { font-size: 1.5rem; color: var(--accent-cyan); margin-bottom: 20px; }
+        .scope-card h3 { font-size: 1.25rem; font-weight: 600; margin-bottom: 10px; }
+        .scope-card p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.4; }
+
+        /* --- STACK --- */
+        .stack-wrapper { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; max-width: 900px; margin: 0 auto; }
+        .stack-item { padding: 18px 36px; font-size: 1.15rem; font-weight: 500; border-radius: 16px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--border-card); transition: all 0.3s ease; }
+        .stack-item:hover { background: rgba(255, 255, 255, 0.08); transform: translateY(-5px); border-color: var(--accent-purple); box-shadow: 0 10px 30px rgba(134,68,255,0.2); }
+
+        /* --- MEDIA QUERIES --- */
+        @media(max-width: 1200px) {
+            .hero-title { font-size: 7rem; }
+            .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+            .scope-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        @media(max-width: 992px) {
+            .container { padding: 0 24px; }
+            section { padding: 80px 0; }
+            .hero-wrapper { grid-template-columns: 1fr; gap: 40px; text-align: center; }
+            .hero-title { font-size: 5.5rem; }
+            .hero-desc { margin: 0 auto 40px; }
+            .orb-container { order: -1; }
+            .glass-orb { width: 280px; height: 280px; }
+            .about-text { font-size: 1.6rem; }
+            .section-title { font-size: 2.5rem; margin-bottom: 40px; }
+            .case-node { grid-template-columns: 1fr; gap: 40px; }
+            .metrics-grid { grid-template-columns: 1fr; gap: 20px; }
+            .scope-grid { grid-template-columns: 1fr; gap: 20px; }
+            .architecture-grid { grid-template-columns: 1fr; }
+        }
+
+        @media(max-width: 576px) {
+            .hero-title { font-size: 4rem; }
+            .hero-subtitle { font-size: 1.8rem; }
+            .hero-tagline { font-size: 1.2rem; }
+            .btn-premium { width: 100%; justify-content: center; padding: 16px 30px; }
+            .metric-card { padding: 30px 24px; min-height: auto; gap: 20px; }
+            .metric-val { font-size: 3.5rem; }
+            .case-title { font-size: 1.8rem; margin-bottom: 20px; }
+            .case-list { grid-template-columns: 1fr; }
+            .case-visual, .case-visual-mockup { height: 400px; }
+            .promo-item-row { grid-template-columns: 1fr; }
+            .pipeline-container { width: 100%; padding: 0; }
+            .pipeline-badge { padding: 8px 10px; font-size: 0.75rem; }
+            .stack-item { padding: 12px 24px; font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="cursor-canvas"></canvas>
+    <div id="custom-cursor"></div>
+
+    <div class="bg-grid"></div>
+    <div class="bg-blur-1"></div>
+    <div class="bg-blur-2"></div>
+
+    <main>
+        <section id="hero" class="visible">
+            <div class="container">
+                <div class="hero-wrapper">
+                    <div class="hero-content">
+                        <h1 class="hero-title">УМА</h1>
+                        <div class="hero-subtitle">Операционный маркетолог</div>
+                        <div class="hero-tagline">Проектирование промо-активностей, управление рекламным сплитом, Performance в РСЯ и сквозной E-commerce анализ.</div>
+                        <p class="hero-desc">Проектирую высококонверсионные лендинги, координирую запуск масштабных digital-кампаний (Рамадан, BTS) и строю системное продвижение офлайн-ритейла на основе глубокой аналитики гео-данных и Unit-экономики.</p>
+                        <a href="#cases" class="btn-premium">Изучить кейсы</a>
+                    </div>
+                    <div class="orb-container">
+                        <div class="glass-orb"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="about">
+            <div class="container">
+                <h2 class="section-title">Обо мне</h2>
+                <div class="about-grid">
+                    <div class="about-text">
+                        Действующий операционный маркетолог в e-commerce и розничных сетях. <br>
+                        <span>Превращаю маркетинговые гипотезы в</span> <cubic>масштабируемые продажи и прозрачные сквозные воронки.</cubic><br>
+                        <span>Специализируюсь на проектировании структуры лендингов, комплексном запуске сезонных кампаний в РСЯ, создании B2B-инструментов продвижения селлеров и глубоком аудите офлайн-точек через призму онлайн-данных (NPS, пешеходный трафик, Google Analytics).</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="metrics">
+            <div class="container">
+                <h2 class="section-title">Мои результаты</h2>
+                <div class="metrics-grid">
+                    <div class="glass-card metric-card">
+                        <div class="metric-val" data-target="33">Рекорд</div>
+                        <div>
+                            <div class="metric-label">Клики в РСЯ</div>
+                            <p>Достигнуты максимальные показатели кликабельности за счет детального ретроспективного анализа прошлых периодов и точечных подборок.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card metric-card">
+                        <div class="metric-val" data-target="18">100%</div>
+                        <div>
+                            <div class="metric-label">Проектирование CJM</div>
+                            <p>Полная разработка структуры страниц от первых смысловых триггеров до контроля воронки и интеграции в 1С / админку сайта.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card metric-card">
+                        <div class="metric-val" data-target="28">Система</div>
+                        <div>
+                            <div class="metric-label">Продвижение селлеров</div>
+                            <p>Создание сквозных форматов внутренней подсветки продавцов маркетплейса с прозрачной логикой точек входа.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="metrics-disclaimer">
+                    * Все данные и результаты рекламных кампаний приведены в строгом соответствии с корпоративной политикой конфиденциальности.
+                </div>
+            </div>
+        </section>
+
+        <section id="cases">
+            <div class="container">
+                <h2 class="section-title">Кейсы</h2>
+                <div class="case-container">
+                    
+                    <div class="case-node">
+                        <div class="case-info">
+                            <span class="case-badge">Развитие маркетплейса & E-commerce</span>
+                            <h3 class="case-title">Проектирование промо-архитектуры и B2B-инструментов</h3>
+                            <div style="margin-bottom: 25px;">
+                                <p class="case-desc">Комплексная работа над структурой разделов маркетплейса, запуском сквозных лендингов и созданием прозрачной экосистемы для привлечения и удержания продавцов.</p>
+                            </div>
+                            <div style="margin-bottom: 30px;">
+                                <div class="case-block-title">Ключевые результаты и задачи:</div>
+                                <ul class="case-list">
+                                    <li><strong>Проектирование и запуск лендингов:</strong> Полностью разработала структуру, логику подачи материалов и загрузила в админку две целевые промо-страницы.</li>
+                                    <li><strong>Системное B2B-продвижение селлеров:</strong> Проанализировала аналитические сводки по каждому продавцу, разработала стратегическую карту рекламных точек входа (сквозные баннеры, сторис, витрина) и передала контент в производство.</li>
+                                    <li><strong>Создание инструкций:</strong> Разработала пошаговые гайды и логику видео-инструкций для продавцов по регистрации на площадке и прикреплению товарных карточек.</li>
+                                    <li><strong>Кросс-функциональный менеджмент:</strong> Координировала дизайнеров, копирайтеров, а также вела технические коммуникации с IT-отделом для оперативного решения багов.</li>
+                                </ul>
+                            </div>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <a href="https://market.05.ru/promo/6880dd15b56a09549da0d546/" target="_blank" class="btn-link">Открыть детское промо →</a>
+                                <a href="https://market.05.ru/promo/6874e3e6b56a09549dc91af5/" target="_blank" class="btn-link">Открыть промо для оптовиков →</a>
+                            </div>
+                        </div>
+                        <div class="case-visual">
+                            <svg class="chart-svg" viewBox="0 0 500 300">
+                                <defs>
+                                    <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="0%" stop-color="var(--accent-cyan)" stop-opacity="0.4"/>
+                                        <stop offset="100%" stop-color="var(--accent-cyan)" stop-opacity="0"/>
+                                    </linearGradient>
+                                </defs>
+                                <path class="chart-line" d="M0,240 Q70,190 150,200 T300,100 T500,40" fill="none" stroke="var(--accent-cyan)" stroke-width="4"/>
+                                <path d="M0,240 Q70,190 150,200 T300,100 T500,40 L500,300 L0,300 Z" fill="url(#chartGrad)"/>
+                                <circle cx="500" cy="40" r="6" fill="#fff" />
+                            </svg>
+                        </div>
+                    </div>
+
+                    <div class="case-node">
+                        <div class="case-visual-mockup">
+                            <div class="promo-browser-bar">
+                                <div class="browser-dot"></div><div class="browser-dot"></div><div class="browser-dot"></div>
+                                <span style="font-size:0.7rem; color:var(--text-secondary); margin-left:10px;">Сводка по рекламным кампаниям</span>
+                            </div>
+                            
+                            <div class="promo-page-section">
+                                <div class="promo-page-title">
+                                    <span>Спецпроект «Рамадан»</span>
+                                    <span class="promo-badge-tag tag-ramadan">Запуск воронки</span>
+                                </div>
+                                <div class="promo-item-row">
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Внутренняя кросс-коммуникация</span>
+                                        <span class="sub-card-metric">Таблицы сборов по дивизионам</span>
+                                    </div>
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Подсветка высокомаржинальных продуктов</span>
+                                        <span class="sub-card-metric">Подарочные карты и пакеты</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="promo-page-section">
+                                <div class="promo-page-title">
+                                    <span>РК «Back to School»</span>
+                                    <span class="promo-badge-tag tag-bts">Рекордные клики</span>
+                                </div>
+                                <div class="promo-item-row">
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Ретроспективный анализ</span>
+                                        <span class="sub-card-metric">Выделены успешные форматы прошлого года</span>
+                                    </div>
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Структурирование акций</span>
+                                        <span class="sub-card-metric">Рассрочка, скидки, кешбэк</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="promo-page-section">
+                                <div class="promo-page-title">
+                                    <span>Гендерные РК</span>
+                                    <span class="promo-badge-tag tag-gift">Полный цикл</span>
+                                </div>
+                                <div class="promo-item-row">
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Контентная логика страниц</span>
+                                        <span class="sub-card-metric">Интеграция с 1С и админкой</span>
+                                    </div>
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Посылы и триггеры</span>
+                                        <span class="sub-card-metric">Постановка ТЗ дизайнерам</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="promo-page-section">
+                                <div class="promo-page-title">
+                                    <span>Продвижение в Гео-сервисах</span>
+                                    <span class="promo-badge-tag tag-b2b">Яндекс + 2ГИС</span>
+                                </div>
+                                <div class="promo-item-row">
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Разделы карт</span>
+                                        <span class="sub-card-metric">Акции, Витрина, Сторисы</span>
+                                    </div>
+                                    <div class="promo-sub-card">
+                                        <span class="sub-card-name">Контент-менеджмент</span>
+                                        <span class="sub-card-metric">Интеграция товарных карточек</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="case-info">
+                            <span class="case-badge">Performance Маркетинг & Трафик</span>
+                            <h3 class="case-title">Масштабирование сезонных кампаний и РСЯ</h3>
+                            <p class="case-desc">Управление большими промо-кампаниями, выстраивание коммуникаций с продуктовыми дивизионами и выгрузка аналитики для оптимизации бюджетов.</p>
+                            <ul class="case-list">
+                                <li><strong>Рекордные кампании в РСЯ (Кейс BTS):</strong> На основе глубокого анализа показателей кампаний прошлого года выявила конвертящие паттерны, что позволило перестроить логику объявлений и получить рекордное количество кликов.</li>
+                                <li><strong>Масштабная кампания к Рамадану:</strong> Полностью организовала сбор товарных матриц со всех дивизионов, вела плотную личную коммуникацию, разработала механики интерактивов на сайте, подготовила подборки и сторис под приложение и карты.</li>
+                                <li><strong>Гендерные праздники и Гео-перформанс:</strong> С нуля вела направление продвижения карт Яндекс и 2ГИС (наполнение витрин, написание сценариев для сторис, обновление акций), а также собирала рекламные посылы для гендерных спецпроектов с интеграцией через 1С.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="case-node">
+                        <div class="case-info">
+                            <span class="case-badge">Офлайн-маркетинг & Стратегический анализ регионов</span>
+                            <h3 class="case-title">Аудит розничных сетей, стратегия городов и Забег «Атлетика»</h3>
+                            <p class="case-desc">Выход за рамки стандартного диджитала: проведение полевых исследований для выявления просадок в продажах и проектирование интерактивных игровых механик для крупного офлайн-события.</p>
+                            
+                            <div class="architecture-grid">
+                                <div class="arch-card">
+                                    <h4>Организация забега «Атлетика»</h4>
+                                    <p>Разработала интерактивные игровые механики для участников, составила смету призов и инвентаря. Организовала сборку, логистику оборудования, прописала логику розыгрышей и провела интерактивы на площадке.</p>
+                                </div>
+                                <div class="arch-card">
+                                    <h4>Полевой аудит магазинов (Дербент и др.)</h4>
+                                    <p>Выезжала на локации розничной сети, собрала и утилизировала неактуальные POS-материалы совместно с мерчандайзерами, провела фотофиксацию и составила письменные рекомендации для управляющих.</p>
+                                </div>
+                                <div class="arch-card">
+                                    <h4>Стратегия продвижения Избербаша</h4>
+                                    <p>Провела детальный конкурентный анализ рынка бытовой техники города, изучила NPS, отзывы в картах и плотность пешеходных потоков. На основе этих данных сформировала комплексный документ с гипотезами роста.</p>
+                                </div>
+                                <div class="arch-card">
+                                    <h4>Анализ целевой аудитории городов</h4>
+                                    <p>Организовала запуск опросов жителей через push-уведомления и SMS. Сформировала ТЗ аналитикам на выгрузку данных по среднему чеку, географии отгрузок популярных товаров и общей динамике выручки.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="case-visual">
+                            <div class="pipeline-container">
+                                <div class="pipeline-row">
+                                    <div class="pipeline-badge active">Анализ отзывов и NPS</div>
+                                    <span class="pipeline-arrow">→</span>
+                                    <div class="pipeline-badge active">Аудит поточности</div>
+                                    <span class="pipeline-arrow">→</span>
+                                    <div class="pipeline-badge">Выгрузка чеков</div>
+                                </div>
+                                <div class="pipeline-row">
+                                    <div class="pipeline-badge">Опросы через Push/SMS</div>
+                                    <span class="pipeline-arrow">→</span>
+                                    <div class="pipeline-badge" style="border-color: var(--accent-purple);">Поиск просадок</div>
+                                    <span class="pipeline-arrow">→</span>
+                                    <div class="pipeline-badge">Гипотезы развития</div>
+                                </div>
+                                <div class="pipeline-row">
+                                    <div class="pipeline-badge active">Коллаборации</div>
+                                    <span class="pipeline-arrow">→</span>
+                                    <div class="pipeline-badge active">Подсветка в картах</div>
+                                    <span class="pipeline-arrow">→</span>
+                                    <div class="pipeline-badge active">Рост продаж</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <section id="scope">
+            <div class="container">
+                <h2 class="section-title">Операционные компетенции</h2>
+                <div class="scope-grid">
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">📋</div>
+                        <div>
+                            <h3>Разработка CJM и Лендингов</h3>
+                            <p>Проектирование структуры, логики подачи контента и триггеров для промо-страниц.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">🧪</div>
+                        <div>
+                            <h3>Performance в РСЯ</h3>
+                            <p>Запуск рекламных кампаний по подборкам, тестирование связок и оптимизация CTR/кликов.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">📊</div>
+                        <div>
+                            <h3>Маркетинговая аналитика</h3>
+                            <p>Работа с Google Analytics, Яндекс Метрикой, выгрузка отчетов по продажам и чекам.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">🗺️</div>
+                        <div>
+                            <h3>Локальный маркетинг (Гео)</h3>
+                            <p>Системное ведение карточек организации в Яндекс Картах и 2ГИС для привлечения лидов.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">🤝</div>
+                        <div>
+                            <h3>Кросс-координация</h3>
+                            <p>Постановка четких ТЗ дизайнерам, копирайтерам, взаимодействие с разработчиками и дивизионами.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">🔍</div>
+                        <div>
+                            <h3>Полевые аудиты</h3>
+                            <p>Исследование розничных точек продаж, контроль POS-материалов, анализ конкурентной среды городов.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">🏃‍♂️</div>
+                        <div>
+                            <h3>Офлайн-ивенты</h3>
+                            <p>Полный цикл организации развлекательных зон: бюджетирование, логистика, проведение игр.</p>
+                        </div>
+                    </div>
+                    <div class="glass-card scope-card">
+                        <div class="scope-icon">👑</div>
+                        <div>
+                            <h3>Управление промо-механиками</h3>
+                            <p>Загрузка акций в админки маркетплейсов, интеграция с 1С и сегментация аудиторий.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="stack">
+            <div class="container">
+                <h2 class="section-title">Инструменты</h2>
+                <div class="stack-wrapper">
+                    <div class="stack-item">Figma</div>
+                    <div class="stack-item">Яндекс Директ (РСЯ)</div>
+                    <div class="stack-item">Яндекс Метрика</div>
+                    <div class="stack-item">Google Analytics</div>
+                    <div class="stack-item">1С:Предприятие</div>
+                    <div class="stack-item">Административные панели CMS / Маркетплейса</div>
+                    <div class="stack-item">Яндекс Карты & 2ГИС Кабинеты</div>
+                    <div class="stack-item">Notion / ClickUp</div>
+                    <div class="stack-item">Google Таблицы & Документы</div>
+                    <div class="stack-item">Push & SMS сервисы рассылок</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- НАСТРОЙКА КАНВАСА И РИСУЮЩЕГО СЛЕДА ---
+        const canvas = document.getElementById('cursor-canvas');
+        const ctx = canvas?.getContext('2d');
+        const cursor = document.getElementById('custom-cursor');
+        const isDesktop = window.matchMedia('(min-width: 993px)').matches;
+
+        let points = [];
+        const maxPoints = 25; // Оптимальная длина шлейфа для плавного затухания
+
+        if (isDesktop && canvas && ctx && cursor) {
+            const resizeCanvas = () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            };
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            window.addEventListener('mousemove', (e) => {
+                // Мгновенное и точное перемещение основного курсора без задержек
+                cursor.style.left = `${e.clientX}px`;
+                cursor.style.top = `${e.clientY}px`;
+
+                // Сохраняем массив координат для рисования линии
+                points.push({ x: e.clientX, y: e.clientY, age: 0 });
+            });
+
+            // Изменение состояния курсора при взаимодействии с элементами (Превращение в полый ободок)
+            const interactiveItems = document.querySelectorAll('.glass-card, .btn-premium, .stack-item, .case-visual-mockup, .arch-card, .btn-link');
+            interactiveItems.forEach(item => {
+                item.addEventListener('mouseenter', () => {
+                    cursor.style.width = '30px';
+                    cursor.style.height = '30px';
+                    cursor.style.backgroundColor = 'transparent';
+                    cursor.style.border = '2px solid var(--accent-cyan)';
+                });
+                item.addEventListener('mouseleave', () => {
+                    cursor.style.width = '12px';
+                    cursor.style.height = '12px';
+                    cursor.style.backgroundColor = '#fff';
+                    cursor.style.border = 'none';
+                });
+            });
+
+            // Математический рендеринг плавной затухающей линии
+            function drawTrail() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Ограничиваем общую длину массива
+                if (points.length > maxPoints) {
+                    points.shift();
+                }
+
+                // Увеличиваем "возраст" каждой точки для создания эффекта исчезновения
+                points.forEach(p => p.age++);
+
+                if (points.length > 1) {
+                    for (let i = 1; i < points.length; i++) {
+                        ctx.beginPath();
+                        ctx.moveTo(points[i - 1].x, points[i - 1].y);
+                        
+                        // Сглаживание траектории движения через среднюю точку
+                        const xc = (points[i].x + points[i - 1].x) / 2;
+                        const yc = (points[i].y + points[i - 1].y) / 2;
+                        ctx.lineTo(xc, yc);
+
+                        // Прогрессивное уменьшение прозрачности ближе к хвосту
+                        const alpha = (i / points.length).toFixed(2);
+                        
+                        ctx.strokeStyle = `rgba(0, 210, 255, ${alpha})`;
+                        ctx.lineWidth = 3 * (i / points.length); // Линия сужается к концу
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        
+                        // Создание яркого неонового свечения
+                        ctx.shadowBlur = 10;
+                        ctx.shadowColor = '#8644ff';
+                        
+                        ctx.stroke();
+                    }
+                }
+
+                requestAnimationFrame(drawTrail);
+            }
+            requestAnimationFrame(drawTrail);
+        }
+
+        // --- АНИМАЦИЯ ЦИФР И ПОЯВЛЕНИЕ СЕКЦИЙ ---
+        const sections = document.querySelectorAll('section');
+        const sectionObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    const numbers = entry.target.querySelectorAll('.metric-val[data-target]');
+                    numbers.forEach(num => animateNumber(num));
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.15 });
+
+        sections.forEach(sec => sectionObserver.observe(sec));
+
+        function animateNumber(element) {
+            const target = parseInt(element.getAttribute('data-target'), 10);
+            if (isNaN(target)) return;
+            let count = 0;
+            const speed = target / 60;
+            const updateCount = () => {
+                if(count < target) {
+                    count += speed;
+                    element.innerText = element.innerText.includes('+') ? `+${Math.ceil(count)}%` : `${Math.ceil(count)}%`;
+                    setTimeout(updateCount, 16);
+                } else {
+                    element.innerText = element.innerText.includes('+') ? `+${target}%` : `${target}%`;
+                }
+            };
+            updateCount();
+        }
+    </script>
+</body>
+</html>
